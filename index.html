@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jahid Alu Formula Sheet v7 (with SFT)</title>
+  <style>
+    :root {
+      --bg: #0b1120; --card: #111827; --card-2: #0f172a; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --danger: #ef4444;
+      --border: #263248; --r: 14px;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; display: grid; gap: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    h1 { margin: 0; font-size: 18px; }
+    h2 { margin: 0; font-size: 15px; color: var(--accent); }
+    .muted { color: var(--muted); font-size: 12px; }
+    button, input {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #051322; border: none; }
+    button.ok { background: var(--ok); color: #052010; border: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; }
+    button.ghost { background: transparent; }
+    .active { background: var(--accent) !important; color: #051322 !important; border-color: var(--accent) !important; }
+    .formula-bar {
+      background: #0b1628; border: 1px solid #1e3a5f; border-radius: 12px;
+      padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      font-size: 13px; color: #bae6fd;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
+    .table-wrap { overflow-x: auto; }
+    .num { font-weight: 700; color: var(--ok); }
+    .sft-pill {
+      display: inline-block; padding: 6px 10px; border-radius: 999px;
+      background: #0b1628; border: 1px solid #1e3a5f; color: #bae6fd; font-size: 13px;
+    }
+    .sft-total {
+      display: inline-block; padding: 6px 12px; border-radius: 999px;
+      background: #052010; border: 1px solid var(--ok); color: var(--ok); font-weight: 700; font-size: 13px;
+    }
+    .calc-result {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 15px; color: var(--ok); font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Jahid Alu Formula Sheet v7</h1>
+          <div class="muted">প্রতিটি Option + Brand + Palla-এর আলাদা Formula সেভ থাকবে এবং Outer (mm) থেকে অটো SFT হিসাব হবে</div>
+        </div>
+        <div class="row">
+          <button class="primary" onclick="toggleSftCalc()">Calculation (mm → SFT)</button>
+          <button class="ghost" onclick="exportBackup()">Export JSON</button>
+          <button class="ghost" onclick="document.getElementById('imp').click()">Import JSON</button>
+          <input id="imp" type="file" accept="application/json" style="display:none" onchange="importBackup(event)" />
+        </div>
+      </div>
+
+      <div class="row" id="optBar"></div>
+      <div class="row" id="brandBar"></div>
+      <div class="row" id="pallaBar"></div>
+      <div class="row">
+        <input id="newOpt" type="text" placeholder="নতুন Option" />
+        <button class="ghost" onclick="addOpt()">+ Option</button>
+        <input id="newBrand" type="text" placeholder="নতুন Brand" />
+        <button class="ghost" onclick="addBrand()">+ Brand</button>
+        <input id="newPalla" type="text" placeholder="নতুন Palla (যেমন: 6 Palla)" />
+        <button class="ghost" onclick="addPalla()">+ Palla</button>
+      </div>
+    </div>
+
+    <!-- EXTRA STANDALONE SFT CALCULATION OPTION -->
+    <div id="sftCalcBox" class="card" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <h2>Calculation — Outer Size (mm) → SFT</h2>
+        <button class="ghost" onclick="toggleSftCalc()">Close</button>
+      </div>
+      <div class="muted">যেমন: <code>2344 × 2474</code> দিলে অটো Square Feet (sft) দেখাবে (সূত্র: H × L ÷ 92903.04)</div>
+      <div class="row">
+        <input id="cH" type="number" step="any" placeholder="Outer H (mm)" style="width:170px" oninput="runQuickSft()" />
+        <input id="cL" type="number" step="any" placeholder="Outer L (mm)" style="width:170px" oninput="runQuickSft()" />
+        <button class="ghost" onclick="clearQuickSft()">Clear</button>
+      </div>
+      <div id="quickSftRes" class="calc-result">ফলাফল: -</div>
+    </div>
+
+    <!-- SAVED FORMULA SUMMARY (PER OPTION + BRAND + PALLA) -->
+    <div class="formula-bar">
+      <div>
+        <strong>Saved Formula (<span id="fTitle"></span>):</strong>
+        <span id="fSummary"></span>
+      </div>
+      <button class="primary" onclick="toggleFormulaBox()">Edit Formula</button>
+    </div>
+
+    <div id="formulaBox" class="card" style="display:none">
+      <h2>Formula সেটআপ — শুধু <span id="fModalTitle"></span> এর জন্য</h2>
+      <div class="muted">ব্যবহার করতে পারবেন: <strong>OH</strong> (Outer Height), <strong>OL</strong> (Outer Length), <strong>SH</strong>, <strong>SL</strong>, <strong>P</strong> (পাল্লার সংখ্যা, যেমন 2, 3, 4, 5), এবং <code>+ - * / ÷ ( )</code></div>
+      <div class="grid-2">
+        <label>Shutter Height (SH) <input id="inSH" type="text" /></label>
+        <label>Shutter Length (SL) <input id="inSL" type="text" /></label>
+        <label>Glass Height (GH) <input id="inGH" type="text" /></label>
+        <label>Glass Length (GL) <input id="inGL" type="text" /></label>
+      </div>
+      <div class="row">
+        <button class="ok" onclick="saveFormula()">Save Formula for This Palla</button>
+        <button class="ghost" onclick="toggleFormulaBox()">Close</button>
+      </div>
+    </div>
+
+    <!-- TOTAL SFT SUMMARY BY OPTION -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2>Total SFT Summary</h2>
+        <span class="sft-total" id="grandTotalSft">Grand Total: 0.00 sft</span>
+      </div>
+      <div class="row" id="sftSummaryBar">
+        <span class="muted">শিটে এন্ট্রি যোগ করলে Option অনুযায়ী মোট SFT এখানে দেখাবে।</span>
+      </div>
+    </div>
+
+    <!-- MAIN ENTRY + LIVE SHEET -->
+    <div class="card">
+      <h2>Outer Size দিন (mm — H × L)</h2>
+      <div class="row">
+        <input id="oh" type="number" step="any" placeholder="Outer H (mm)" style="width:170px" oninput="previewRow()" />
+        <input id="ol" type="number" step="any" placeholder="Outer L (mm)" style="width:170px" oninput="previewRow()" />
+        <input id="note" type="text" placeholder="Note (ঐচ্ছিক)" style="flex:1; min-width:160px" />
+        <button class="ok" onclick="addRow()">Add to Sheet</button>
+      </div>
+      <div class="muted" id="livePreview">Live Preview: -</div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Option / Brand / Palla</th>
+              <th>Outer (H × L mm)</th>
+              <th>SFT</th>
+              <th>Shutter (H × L)</th>
+              <th>Glass (H × L)</th>
+              <th>Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'jahid_alu_formula_app_v7';
+    const MM2_TO_SFT = 92903.04;
+    const DEF_OPTS = ['Sliding', 'Swing', 'Folding', 'Casement', 'Curtain Wall', 'Skylight'];
+    const DEF_BRANDS = ['EDF', 'Alltech', 'Kai'];
+    const DEF_PALLAS = ['2 Palla', '3 Palla', '4 Palla', '5 Palla'];
+    const DEF_FORMULA = {
+      sh: 'OH - 28',
+      sl: '(OL - 218) ÷ 2',
+      gh: 'OH - 148',
+      gl: 'SL + 15'
+    };
+
+    let db = loadDB();
+    let opt = db.options[0];
+    let brand = db.brands[0];
+    let palla = db.pallas[0];
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('jahid_alu_formula_app_v6');
+        if (!raw) return seedInitialDB();
+        const p = JSON.parse(raw);
+        const options = p.options?.length ? p.options : [...DEF_OPTS];
+        const brands = p.brands?.length ? p.brands : [...DEF_BRANDS];
+        const pallas = p.pallas?.length ? p.pallas : [...DEF_PALLAS];
+        const formulas = ensureAllFormulas(options, brands, pallas, p.formulas || {});
+        return { options, brands, pallas, formulas, rows: p.rows || [] };
+      } catch {
+        return seedInitialDB();
+      }
+    }
+
+    function seedInitialDB() {
+      return {
+        options: [...DEF_OPTS],
+        brands: [...DEF_BRANDS],
+        pallas: [...DEF_PALLAS],
+        formulas: ensureAllFormulas(DEF_OPTS, DEF_BRANDS, DEF_PALLAS, {}),
+        rows: []
+      };
+    }
+
+    function calcSft(h, l) {
+      if (!Number.isFinite(h) || !Number.isFinite(l) || h <= 0 || l <= 0) return 0;
+      return (h * l) / MM2_TO_SFT;
+    }
+
+    function fmtSft(n) {
+      return Number.isFinite(n) ? n.toFixed(2) : '0.00';
+    }
+
+    function fKey(o = opt, b = brand, pl = palla) {
+      return `${encodeURIComponent(o)}::${encodeURIComponent(b)}::${encodeURIComponent(pl)}`;
+    }
+
+    function ensureAllFormulas(options, brands, pallas, existing) {
+      const next = { ...(existing || {}) };
+      for (const o of options) {
+        for (const b of brands) {
+          for (const pl of pallas) {
+            const k = fKey(o, b, pl);
+            if (!next[k]) next[k] = { ...DEF_FORMULA };
+          }
+        }
+      }
+      return next;
+    }
+
+    function saveDB() {
+      localStorage.setItem(KEY, JSON.stringify(db));
+    }
+
+    function getFormula(o = opt, b = brand, pl = palla) {
+      const k = fKey(o, b, pl);
+      if (!db.formulas[k]) db.formulas[k] = { ...DEF_FORMULA };
+      return db.formulas[k];
+    }
+
+    function getPallaCount(pl = palla) {
+      const m = String(pl).match(/\d+/);
+      return m ? parseFloat(m[0]) : 1;
+    }
+
+    function evalF(expr, vars) {
+      if (!expr || !expr.trim()) return NaN;
+      let s = expr.replace(/÷/g, '/').replace(/×/g, '*').toUpperCase();
+      s = s.replace(/\bOH\b/g, `(${vars.OH})`)
+           .replace(/\bOL\b/g, `(${vars.OL})`)
+           .replace(/\bSH\b/g, `(${vars.SH})`)
+           .replace(/\bSL\b/g, `(${vars.SL})`)
+           .replace(/\bP\b/g, `(${vars.P})`);
+      if (!/^[0-9+\-*/().\s]+$/.test(s)) return NaN;
+      try {
+        const v = Function(`"use strict"; return (${s});`)();
+        return Number.isFinite(v) ? v : NaN;
+      } catch { return NaN; }
+    }
+
+    function fmt(n) {
+      if (Number.isNaN(n)) return 'ERR';
+      return Number.isInteger(n) ? String(n) : n.toFixed(2);
+    }
+
+    function compute(OH, OL, f, pl = palla) {
+      const P = getPallaCount(pl);
+      const SH = evalF(f.sh, { OH, OL, SH: 0, SL: 0, P });
+      const SL = evalF(f.sl, { OH, OL, SH: 0, SL: 0, P });
+      const GH = evalF(f.gh, { OH, OL, SH, SL, P });
+      const GL = evalF(f.gl, { OH, OL, SH, SL, P });
+      return { SH, SL, GH, GL };
+    }
+
+    function renderBars() {
+      document.getElementById('optBar').innerHTML = db.options.map(o =>
+        `<button class="${o === opt ? 'active' : ''}" onclick="setOpt('${esc(o)}')">${esc(o)}</button>`
+      ).join('');
+      document.getElementById('brandBar').innerHTML = db.brands.map(b =>
+        `<button class="${b === brand ? 'active' : ''}" onclick="setBrand('${esc(b)}')">${esc(b)}</button>`
+      ).join('');
+      document.getElementById('pallaBar').innerHTML = db.pallas.map(pl =>
+        `<button class="${pl === palla ? 'active' : ''}" onclick="setPalla('${esc(pl)}')">${esc(pl)}</button>`
+      ).join('');
+
+      const f = getFormula();
+      const label = `${opt} / ${brand} / ${palla}`;
+      document.getElementById('fTitle').textContent = label;
+      document.getElementById('fModalTitle').textContent = label;
+      document.getElementById('fSummary').textContent = `SH: ${f.sh} | SL: ${f.sl} | GH: ${f.gh} | GL: ${f.gl}`;
+      document.getElementById('inSH').value = f.sh;
+      document.getElementById('inSL').value = f.sl;
+      document.getElementById('inGH').value = f.gh;
+      document.getElementById('inGL').value = f.gl;
+    }
+
+    function setOpt(o) { opt = o; renderBars(); previewRow(); }
+    function setBrand(b) { brand = b; renderBars(); previewRow(); }
+    function setPalla(pl) { palla = pl; renderBars(); previewRow(); }
+
+    function addOpt() {
+      const el = document.getElementById('newOpt');
+      const v = el.value.trim();
+      if (!v || db.options.includes(v)) return;
+      db.options.push(v);
+      opt = v;
+      db.formulas = ensureAllFormulas(db.options, db.brands, db.pallas, db.formulas);
+      el.value = '';
+      saveDB(); renderBars(); previewRow();
+    }
+
+    function addBrand() {
+      const el = document.getElementById('newBrand');
+      const v = el.value.trim();
+      if (!v || db.brands.includes(v)) return;
+      db.brands.push(v);
+      brand = v;
+      db.formulas = ensureAllFormulas(db.options, db.brands, db.pallas, db.formulas);
+      el.value = '';
+      saveDB(); renderBars(); previewRow();
+    }
+
+    function addPalla() {
+      const el = document.getElementById('newPalla');
+      const v = el.value.trim();
+      if (!v || db.pallas.includes(v)) return;
+      db.pallas.push(v);
+      palla = v;
+      db.formulas = ensureAllFormulas(db.options, db.brands, db.pallas, db.formulas);
+      el.value = '';
+      saveDB(); renderBars(); previewRow();
+    }
+
+    function toggleFormulaBox() {
+      const box = document.getElementById('formulaBox');
+      box.style.display = box.style.display === 'none' ? 'grid' : 'none';
+    }
+
+    function toggleSftCalc() {
+      const box = document.getElementById('sftCalcBox');
+      box.style.display = box.style.display === 'none' ? 'grid' : 'none';
+    }
+
+    function runQuickSft() {
+      const h = parseFloat(document.getElementById('cH').value);
+      const l = parseFloat(document.getElementById('cL').value);
+      const out = document.getElementById('quickSftRes');
+      if (Number.isNaN(h) || Number.isNaN(l)) {
+        out.textContent = 'ফলাফল: -';
+        return;
+      }
+      const sft = calcSft(h, l);
+      out.textContent = `(${fmt(h)} × ${fmt(l)}) = ${fmtSft(sft)} sft`;
+    }
+
+    function clearQuickSft() {
+      document.getElementById('cH').value = '';
+      document.getElementById('cL').value = '';
+      runQuickSft();
+    }
+
+    function saveFormula() {
+      db.formulas[fKey()] = {
+        sh: document.getElementById('inSH').value.trim() || DEF_FORMULA.sh,
+        sl: document.getElementById('inSL').value.trim() || DEF_FORMULA.sl,
+        gh: document.getElementById('inGH').value.trim() || DEF_FORMULA.gh,
+        gl: document.getElementById('inGL').value.trim() || DEF_FORMULA.gl
+      };
+      saveDB();
+      renderBars();
+      previewRow();
+      toggleFormulaBox();
+      alert(`${opt} / ${brand} / ${palla} এর আলাদা Formula সেভ হয়েছে।`);
+    }
+
+    function previewRow() {
+      const OH = parseFloat(document.getElementById('oh').value);
+      const OL = parseFloat(document.getElementById('ol').value);
+      if (Number.isNaN(OH) || Number.isNaN(OL)) {
+        document.getElementById('livePreview').textContent = 'Live Preview: -';
+        return null;
+      }
+      const res = compute(OH, OL, getFormula(), palla);
+      const sft = calcSft(OH, OL);
+      document.getElementById('livePreview').textContent =
+        `Live Preview (${opt} / ${brand} / ${palla}) → SFT: ${fmtSft(sft)} sft | Shutter: ${fmt(res.SH)} × ${fmt(res.SL)} | Glass: ${fmt(res.GH)} × ${fmt(res.GL)}`;
+      return { OH, OL, sft, ...res };
+    }
+
+    function addRow() {
+      const p = previewRow();
+      if (!p) return alert('Outer H ও L দিন।');
+      db.rows.unshift({
+        id: Date.now(),
+        opt, brand, palla,
+        ...p,
+        note: document.getElementById('note').value.trim()
+      });
+      saveDB();
+      renderSheet();
+      document.getElementById('oh').value = '';
+      document.getElementById('ol').value = '';
+      document.getElementById('note').value = '';
+      previewRow();
+    }
+
+    function renderSftSummary() {
+      const byOpt = {};
+      let grand = 0;
+      for (const r of db.rows) {
+        const s = Number.isFinite(r.sft) ? r.sft : calcSft(r.OH, r.OL);
+        byOpt[r.opt] = (byOpt[r.opt] || 0) + s;
+        grand += s;
+      }
+      document.getElementById('grandTotalSft').textContent = `Grand Total: ${fmtSft(grand)} sft`;
+      const keys = Object.keys(byOpt);
+      document.getElementById('sftSummaryBar').innerHTML = keys.length
+        ? keys.map(k => `<span class="sft-pill"><strong>${esc(k)}:</strong> ${fmtSft(byOpt[k])} sft</span>`).join('')
+        : '<span class="muted">শিটে এন্ট্রি যোগ করলে Option অনুযায়ী মোট SFT এখানে দেখাবে।</span>';
+    }
+
+    function renderSheet() {
+      const tb = document.getElementById('sheetBody');
+      tb.innerHTML = db.rows.map((r, i) => {
+        const s = Number.isFinite(r.sft) ? r.sft : calcSft(r.OH, r.OL);
+        return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${esc(r.opt)}</strong> / ${esc(r.brand)} / ${esc(r.palla || '2 Palla')}</td>
+          <td>${fmt(r.OH)} × ${fmt(r.OL)}</td>
+          <td class="num">${fmtSft(s)} sft</td>
+          <td class="num">${fmt(r.SH)} × ${fmt(r.SL)}</td>
+          <td class="num">${fmt(r.GH)} × ${fmt(r.GL)}</td>
+          <td>${esc(r.note || '-')}</td>
+          <td><button class="danger" onclick="delRow(${r.id})">Delete</button></td>
+        </tr>
+      `;
+      }).join('') || '<tr><td colspan="8">এখনো কোনো রো যোগ করা হয়নি।</td></tr>';
+      renderSftSummary();
+    }
+
+    function delRow(id) {
+      db.rows = db.rows.filter(x => x.id !== id);
+      saveDB();
+      renderSheet();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'jahid-alu-formula-v7.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(r.result);
+          const options = p.options?.length ? p.options : [...DEF_OPTS];
+          const brands = p.brands?.length ? p.brands : [...DEF_BRANDS];
+          const pallas = p.pallas?.length ? p.pallas : [...DEF_PALLAS];
+          db = {
+            options,
+            brands,
+            pallas,
+            formulas: ensureAllFormulas(options, brands, pallas, p.formulas || {}),
+            rows: p.rows || []
+          };
+          opt = db.options[0]; brand = db.brands[0]; palla = db.pallas[0];
+          saveDB(); renderBars(); renderSheet(); previewRow();
+          alert('Import সম্পন্ন।');
+        } catch { alert('ভুল JSON ফাইল।'); }
+      };
+      r.readAsText(f);
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    saveDB();
+    renderBars();
+    renderSheet();
+    previewRow();
+  </script>
+</body>
+</html>
